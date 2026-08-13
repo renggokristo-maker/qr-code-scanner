@@ -1,0 +1,1292 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta
+  name="viewport"
+  content="width=device-width, initial-scale=1.0">
+
+<title>QR Code Scanner Barang</title>
+
+
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+
+
+<style>
+
+* {
+  box-sizing: border-box;
+}
+
+
+body {
+
+  margin: 0;
+
+  font-family:
+    Arial,
+    sans-serif;
+
+  background:
+    #f1f5f9;
+
+  color:
+    #0f172a;
+
+}
+
+
+.header {
+
+  background:
+    linear-gradient(
+      135deg,
+      #1e3a8a,
+      #2563eb
+    );
+
+  color:
+    white;
+
+  padding:
+    22px;
+
+  text-align:
+    center;
+
+}
+
+
+.header h1 {
+
+  margin:
+    0;
+
+  font-size:
+    23px;
+
+}
+
+
+.header p {
+
+  margin:
+    7px 0 0;
+
+  font-size:
+    13px;
+
+}
+
+
+.container {
+
+  width:
+    100%;
+
+  max-width:
+    550px;
+
+  margin:
+    auto;
+
+  padding:
+    15px;
+
+}
+
+
+.card {
+
+  background:
+    white;
+
+  border-radius:
+    18px;
+
+  padding:
+    16px;
+
+  margin-bottom:
+    15px;
+
+  box-shadow:
+    0 5px 20px
+    rgba(0,0,0,.08);
+
+}
+
+
+#reader {
+
+  width:
+    100%;
+
+  overflow:
+    hidden;
+
+  border-radius:
+    14px;
+
+}
+
+
+.status {
+
+  padding:
+    12px;
+
+  border-radius:
+    10px;
+
+  text-align:
+    center;
+
+  background:
+    #eff6ff;
+
+  color:
+    #1d4ed8;
+
+  margin-bottom:
+    12px;
+
+  font-size:
+    14px;
+
+}
+
+
+button {
+
+  width:
+    100%;
+
+  padding:
+    15px;
+
+  border:
+    none;
+
+  border-radius:
+    12px;
+
+  margin-top:
+    10px;
+
+  font-size:
+    16px;
+
+  font-weight:
+    bold;
+
+}
+
+
+.start {
+
+  background:
+    #2563eb;
+
+  color:
+    white;
+
+}
+
+
+.stop {
+
+  background:
+    #dc2626;
+
+  color:
+    white;
+
+}
+
+
+.again {
+
+  background:
+    #16a34a;
+
+  color:
+    white;
+
+}
+
+
+.loading {
+
+  display:
+    none;
+
+  text-align:
+    center;
+
+  color:
+    #2563eb;
+
+  padding:
+    15px;
+
+}
+
+
+.success {
+
+  color:
+    #15803d;
+
+  font-size:
+    20px;
+
+  font-weight:
+    bold;
+
+}
+
+
+.warning {
+
+  color:
+    #dc2626;
+
+  font-size:
+    20px;
+
+  font-weight:
+    bold;
+
+}
+
+
+.asset-name {
+
+  font-size:
+    23px;
+
+  font-weight:
+    bold;
+
+  margin:
+    12px 0;
+
+}
+
+
+.code {
+
+  background:
+    #fff2cc;
+
+  padding:
+    14px;
+
+  border-radius:
+    10px;
+
+  text-align:
+    center;
+
+  font-family:
+    monospace;
+
+  font-size:
+    16px;
+
+  word-break:
+    break-all;
+
+}
+
+
+.row {
+
+  display:
+    flex;
+
+  padding:
+    11px 0;
+
+  border-bottom:
+    1px solid #e5e7eb;
+
+}
+
+
+.label {
+
+  width:
+    42%;
+
+  color:
+    #64748b;
+
+  font-weight:
+    bold;
+
+  font-size:
+    13px;
+
+}
+
+
+.value {
+
+  width:
+    58%;
+
+  text-align:
+    right;
+
+  font-size:
+    14px;
+
+  word-break:
+    break-word;
+
+}
+
+
+</style>
+
+</head>
+
+
+<body>
+
+
+<div class="header">
+
+  <h1>📦 QR Code Scanner</h1>
+
+  <p>
+    Scanner Barang / Asset
+  </p>
+
+</div>
+
+
+<div class="container">
+
+
+<div class="card">
+
+
+<div
+  id="status"
+  class="status">
+
+  Tekan
+  <b>Mulai Scanner</b>
+  untuk membuka kamera.
+
+</div>
+
+
+<div id="reader"></div>
+
+
+<button
+  class="start"
+  onclick="startScanner()">
+
+  📷 Mulai Scanner
+
+</button>
+
+
+<button
+  class="stop"
+  onclick="stopScanner()">
+
+  ⛔ Stop Kamera
+
+</button>
+
+
+<div
+  id="loading"
+  class="loading">
+
+  🔎 Mencari Code barang...
+
+</div>
+
+
+</div>
+
+
+<div
+  id="result"
+  class="card">
+
+  <div style="
+    text-align:center;
+    color:#64748b;
+  ">
+
+    Belum ada barang yang discan.
+
+  </div>
+
+</div>
+
+
+</div>
+
+
+<script>
+
+
+// =================================================
+// GANTI DENGAN URL APPS SCRIPT ANDA
+// =================================================
+
+const API_URL =
+  'https://script.google.com/macros/s/AKfycbzgJev8u042jxc6Fx-xFVK6bQXPtOM7UgT99d9jqjQ9RvcvJrWp1mbJU24Z-L_jA4G6/exec';
+
+
+let scanner =
+  null;
+
+
+let scanning =
+  false;
+
+
+let lastCode =
+  '';
+
+
+// =================================================
+// MULAI KAMERA
+// =================================================
+
+function startScanner() {
+
+
+  if (scanning) {
+
+    return;
+
+  }
+
+
+  scanner =
+    new Html5Qrcode(
+      'reader'
+    );
+
+
+  const config = {
+
+    fps:
+      10,
+
+    qrbox: {
+
+      width:
+        250,
+
+      height:
+        250
+
+    },
+
+    aspectRatio:
+      1
+
+  };
+
+
+  scanner.start(
+
+    {
+      facingMode:
+        'environment'
+    },
+
+    config,
+
+    onScanSuccess,
+
+    onScanFailure
+
+  )
+
+
+  .then(function() {
+
+
+    scanning =
+      true;
+
+
+    setStatus(
+      '📷 Kamera aktif. Arahkan ke QR Code barang.',
+      false
+    );
+
+
+  })
+
+
+  .catch(function(error) {
+
+
+    console.error(error);
+
+
+    setStatus(
+      '❌ Kamera tidak dapat digunakan. Pastikan izin kamera diberikan.',
+      true
+    );
+
+  });
+
+}
+
+
+// =================================================
+// QR BERHASIL DIBACA
+// =================================================
+
+function onScanSuccess(
+  decodedText
+) {
+
+
+  const code =
+    String(
+      decodedText
+    ).trim();
+
+
+  if (!code) {
+
+    return;
+
+  }
+
+
+  // Hindari scan berulang
+  if (
+    code === lastCode
+  ) {
+
+    return;
+
+  }
+
+
+  lastCode =
+    code;
+
+
+  beep();
+
+
+  try {
+
+    scanner.pause(true);
+
+  }
+
+  catch (e) {}
+
+
+  searchAsset(
+    code
+  );
+
+}
+
+
+// =================================================
+// CARI BARANG
+// =================================================
+
+function searchAsset(
+  code
+) {
+
+
+  document
+    .getElementById(
+      'loading'
+    )
+    .style.display =
+      'block';
+
+
+  setStatus(
+    '🔎 Mencari Code: ' +
+    escapeHtml(code),
+    false
+  );
+
+
+  /*
+   * JSONP
+   */
+
+  const callbackName =
+    'qrCallback_' +
+    Date.now();
+
+
+  window[callbackName] =
+    function(response) {
+
+
+      showResult(
+        response
+      );
+
+
+      delete
+        window[callbackName];
+
+
+      const script =
+        document.getElementById(
+          callbackName
+        );
+
+
+      if (script) {
+
+        script.remove();
+
+      }
+
+    };
+
+
+  const url =
+    API_URL +
+    '?mode=find' +
+    '&code=' +
+    encodeURIComponent(code) +
+    '&callback=' +
+    callbackName;
+
+
+  const script =
+    document.createElement(
+      'script'
+    );
+
+
+  script.id =
+    callbackName;
+
+
+  script.src =
+    url;
+
+
+  script.onerror =
+    function() {
+
+
+      delete
+        window[callbackName];
+
+
+      script.remove();
+
+
+      document
+        .getElementById(
+          'loading'
+        )
+        .style.display =
+          'none';
+
+
+      showError(
+        'Tidak dapat terhubung ke Google Spreadsheet.'
+      );
+
+
+      resumeScanner();
+
+    };
+
+
+  document
+    .body
+    .appendChild(
+      script
+    );
+
+}
+
+
+// =================================================
+// TAMPILKAN HASIL
+// =================================================
+
+function showResult(
+  response
+) {
+
+
+  document
+    .getElementById(
+      'loading'
+    )
+    .style.display =
+      'none';
+
+
+  // -----------------------------------------------
+  // ERROR
+  // -----------------------------------------------
+
+  if (
+    !response.success
+  ) {
+
+
+    showError(
+      response.message
+    );
+
+
+    resumeScanner();
+
+    return;
+
+  }
+
+
+  // -----------------------------------------------
+  // TIDAK DITEMUKAN
+  // -----------------------------------------------
+
+  if (
+    !response.found
+  ) {
+
+
+    document
+      .getElementById(
+        'result'
+      )
+      .innerHTML = `
+
+        <div class="warning">
+
+          ❌ CODE TIDAK DITEMUKAN
+
+        </div>
+
+        <br>
+
+        <div>
+          QR Code:
+        </div>
+
+        <div class="code">
+
+          ${escapeHtml(
+            response.qrCode
+          )}
+
+        </div>
+
+        <p>
+
+          Code tersebut tidak ada
+          di Spreadsheet.
+
+        </p>
+
+
+        <button
+          class="again"
+          onclick="scanAgain()">
+
+          📷 Scan Lagi
+
+        </button>
+
+      `;
+
+
+    resumeScanner();
+
+    return;
+
+  }
+
+
+  // -----------------------------------------------
+  // DITEMUKAN
+  // -----------------------------------------------
+
+  const d =
+    response.data;
+
+
+  document
+    .getElementById(
+      'result'
+    )
+    .innerHTML = `
+
+      <div class="success">
+
+        ✅ BARANG DITEMUKAN
+
+      </div>
+
+
+      <div class="asset-name">
+
+        ${escapeHtml(
+          d.assetName ||
+          '-'
+        )}
+
+      </div>
+
+
+      <div class="code">
+
+        🟨
+        ${escapeHtml(
+          d.code
+        )}
+
+      </div>
+
+
+      ${makeRow(
+        'No',
+        d.no
+      )}
+
+
+      ${makeRow(
+        'Location',
+        d.location
+      )}
+
+
+      ${makeRow(
+        'Asset Category',
+        d.category
+      )}
+
+
+      ${makeRow(
+        'Asset Type',
+        d.type
+      )}
+
+
+      ${makeRow(
+        'BMN Code',
+        d.bmnCode
+      )}
+
+
+      ${makeRow(
+        'Asset Name',
+        d.assetName
+      )}
+
+
+      ${makeRow(
+        'Brand',
+        d.brand
+      )}
+
+
+      ${makeRow(
+        'Model',
+        d.model
+      )}
+
+
+      <div style="
+        margin-top:15px;
+        padding:12px;
+        background:#fff2cc;
+        border-radius:10px;
+        text-align:center;
+        font-weight:bold;
+      ">
+
+        🟨 CODE SUDAH DITANDAI
+
+      </div>
+
+
+      <button
+        class="again"
+        onclick="scanAgain()">
+
+        📷 Scan Barang Berikutnya
+
+      </button>
+
+    `;
+
+
+  resumeScanner();
+
+}
+
+
+// =================================================
+// BUAT BARIS INFORMASI
+// =================================================
+
+function makeRow(
+  label,
+  value
+) {
+
+
+  return `
+
+    <div class="row">
+
+      <div class="label">
+
+        ${escapeHtml(
+          label
+        )}
+
+      </div>
+
+
+      <div class="value">
+
+        ${escapeHtml(
+          value || '-'
+        )}
+
+      </div>
+
+    </div>
+
+  `;
+
+}
+
+
+// =================================================
+// SCAN LAGI
+// =================================================
+
+function scanAgain() {
+
+
+  lastCode =
+    '';
+
+
+  document
+    .getElementById(
+      'result'
+    )
+    .innerHTML = `
+
+      <div style="
+        text-align:center;
+        color:#64748b;
+      ">
+
+        Arahkan kamera
+        ke QR Code barang berikutnya.
+
+      </div>
+
+    `;
+
+
+  resumeScanner();
+
+}
+
+
+// =================================================
+// LANJUTKAN SCANNER
+// =================================================
+
+function resumeScanner() {
+
+
+  if (
+    scanner &&
+    scanning
+  ) {
+
+
+    try {
+
+      scanner.resume();
+
+    }
+
+    catch (e) {}
+
+  }
+
+}
+
+
+// =================================================
+// STOP KAMERA
+// =================================================
+
+function stopScanner() {
+
+
+  if (
+    !scanner ||
+    !scanning
+  ) {
+
+    return;
+
+  }
+
+
+  scanner
+    .stop()
+
+    .then(function() {
+
+
+      scanning =
+        false;
+
+
+      setStatus(
+        'Kamera dihentikan.',
+        false
+      );
+
+
+    })
+
+    .catch(function(error) {
+
+      console.error(error);
+
+    });
+
+}
+
+
+// =================================================
+// STATUS
+// =================================================
+
+function setStatus(
+  message,
+  error
+) {
+
+
+  const el =
+    document.getElementById(
+      'status'
+    );
+
+
+  el.innerHTML =
+    message;
+
+
+  if (error) {
+
+
+    el.style.background =
+      '#fef2f2';
+
+
+    el.style.color =
+      '#dc2626';
+
+
+  }
+
+  else {
+
+
+    el.style.background =
+      '#eff6ff';
+
+
+    el.style.color =
+      '#1d4ed8';
+
+  }
+
+}
+
+
+// =================================================
+// ERROR
+// =================================================
+
+function showError(
+  message
+) {
+
+
+  document
+    .getElementById(
+      'result'
+    )
+    .innerHTML = `
+
+      <div class="warning">
+
+        ❌
+        ${escapeHtml(
+          message
+        )}
+
+      </div>
+
+
+      <button
+        class="again"
+        onclick="scanAgain()">
+
+        🔄 Coba Lagi
+
+      </button>
+
+    `;
+
+}
+
+
+// =================================================
+// BEEP
+// =================================================
+
+function beep() {
+
+
+  try {
+
+
+    const AudioContext =
+      window.AudioContext ||
+      window.webkitAudioContext;
+
+
+    const audio =
+      new AudioContext();
+
+
+    const oscillator =
+      audio.createOscillator();
+
+
+    const gain =
+      audio.createGain();
+
+
+    oscillator.connect(
+      gain
+    );
+
+
+    gain.connect(
+      audio.destination
+    );
+
+
+    oscillator.frequency.value =
+      1000;
+
+
+    gain.gain.value =
+      0.15;
+
+
+    oscillator.start();
+
+
+    setTimeout(
+      function() {
+
+
+        oscillator.stop();
+
+
+        audio.close();
+
+
+      },
+      150
+    );
+
+
+  }
+
+  catch (e) {}
+
+}
+
+
+// =================================================
+// ESCAPE HTML
+// =================================================
+
+function escapeHtml(
+  text
+) {
+
+
+  const div =
+    document.createElement(
+      'div'
+    );
+
+
+  div.textContent =
+    String(
+      text ?? ''
+    );
+
+
+  return div.innerHTML;
+
+}
+
+
+// =================================================
+// SCAN FAILURE
+// =================================================
+
+function onScanFailure(
+  error
+) {
+
+  // Diabaikan.
+  // Scanner terus mencari QR.
+
+}
+
+</script>
+
+</body>
+
+</html>
