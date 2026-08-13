@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta name="viewport" content="width=device-width,initial-scale=1.0">
+    <title>QR Scanner</title>
+    <style>
+      body { font-family: Arial, sans-serif; padding: 12px; }
+      video { width: 100%; max-height: 60vh; border: 1px solid #ccc; background: #000; }
+      #result { margin-top: 12px; word-wrap:break-word; }
+      button { margin: 6px 6px 6px 0; padding: 8px 12px; }
+      #status { margin-top:8px; color: #333; }
+      #error { margin-top:8px; color: red; white-space:pre-wrap; }
+    </style>
+  </head>
+  <body>
+    <h2>QR Scanner (buka di tab baru pada HP)</h2>
+    <video id="video" playsinline autoplay></video>
+    <div>
+      <button id="startBtn">Start</button>
+      <button id="stopBtn">Stop</button>
+    </div>
+    <div id="status">Status: siap.</div>
+    <div id="result">Belum ada hasil.</div>
+    <div id="error"></div>
+
+    <script src="https://unpkg.com/@zxing/library@0.18.6"></script>
+    <script>
+      const statusEl = document.getElementById('status');
+      const errorEl = document.getElementById('error');
+      const resultDiv = document.getElementById('result');
+      const videoElem = document.getElementById('video');
+      const startBtn = document.getElementById('startBtn');
+      const stopBtn = document.getElementById('stopBtn');
+
+      const codeReader = new ZXing.BrowserMultiFormatReader();
+      let running = false;
+
+      startBtn.addEventListener('click', () => checkPermissionAndStart());
+      stopBtn.addEventListener('click', stopScanning);
+
+      async function checkPermissionAndStart() {
+        errorEl.textContent = '';
+        statusEl.textContent = 'Status: Meminta akses kamera...';
+        try {
+          const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+          s.getTracks().forEach(t => t.stop());
+          statusEl.textContent = 'Status: Akses kamera diberikan — memulai pemindai...';
+          startScanning();
+        } catch (err) {
+          handleGetUserMediaError(err);
+        }
+      }
+
+      function handleGetUserMediaError(err) {
+        console.error(err);
+        let msg = 'Gagal mengakses kamera.\n\n';
+        if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
+          msg += '- Izin kamera ditolak. Buka aplikasi ini di tab baru (bukan di dalam Google Sheets) dan pilih "Izinkan".\n';
+          msg += '- Jika pernah menolak, buka Settings → Browser → Camera → aktifkan untuk situs ini.\n';
+        } else if (err.name === 'NotFoundError' || err.name === 'DevicesNotFoundError') {
+          msg += '- Kamera tidak ditemukan. Pastikan perangkat punya kamera belakang dan tidak dipakai aplikasi lain.\n';
+        } else if (err.name === 'NotReadableError' || err.name === 'TrackStartError') {
+          msg += '- Kamera tidak bisa dibuka (mungkin digunakan aplikasi lain).\n';
+        } else {
+          msg += '- Error: ' + (err.message || err.name) + '\n';
+        }
+        msg += '\nPastikan membuka URL di tab baru (bukan embed/iframe).';
+        errorEl.textContent = msg;
+        statusEl.textContent = 'Status: gagal akses kamera';
+      }
+
+      function startScanning() {
+        if (running) return;
+        statusEl.textContent = 'Status: Menjalankan pemindai. Arahkan kamera ke QR.';
+        resultDiv.textContent = 'Mencari QR...';
+        codeReader.listVideoInputDevices()
+          .then(videoInputDevices => {
+            let rear = videoInputDevices.find(d => /back|rear|environment/gi.test(d.label));
+            if (!rear) rear = videoInputDevices[videoInputDevices.length - 1];
+            const deviceId = rear ? rear.deviceId : undefined;
+
+            try {
+              codeReader.decodeFromVideoDevice(deviceId, videoElem, (result, err) => {
+                if (result) {
+                  const text = result.getText();
+                  resultDiv.textContent = 'Terdeteksi: ' + text;
+                  statusEl.textContent = 'Status: Hasil terdeteksi dan dikirim ke spreadsheet.';
+                  google.script.run.withSuccessHandler(res => {
+                    console.log('Tersimpan:', res);
+                  }).saveScan(text);
+                } else if (err && !(err instanceof ZXing.NotFoundException)) {
+                  console.error(err);
+                }
+              });
+              running = true;
+            } catch (e) {
+              console.error(e);
+              errorEl.textContent = 'Gagal memulai decoder: ' + e.message;
+              statusEl.textContent = 'Status: error pemindai';
+            }
+          })
+          .catch(err => {
+            console.error(err);
+            handleGetUserMediaError(err);
+          });
+      }
+
+      function stopScanning() {
+        if (!running) return;
+        codeReader.reset();
+        running = false;
+        resultDiv.textContent = 'Berhenti.';
+        statusEl.textContent = 'Status: berhenti.';
+        if (videoElem.srcObject) {
+          videoElem.srcObject.getTracks().forEach(t => t.stop());
+          videoElem.srcObject = null;
+        }
+      }
+    </script>
+  </body>
+</html>
